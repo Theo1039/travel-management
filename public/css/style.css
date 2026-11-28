@@ -1,0 +1,173 @@
+/* ============================================================
+   public/css/style.css
+   A few small touches on top of Bootstrap 5.
+   Bootstrap does the heavy lifting; this file is the "style" part.
+   ============================================================ */
+
+:root {
+  --brand: #0f766e;
+  --brand-dark: #0b5d57;
+  --brand-soft: #e6f4f1;
+  --ink: #14212b;
+  --muted: #62748a;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color: var(--ink);
+  background: #f7f9fb;
+}
+
+/* ---------- Navbar ---------- */
+.navbar-travel {
+  background: var(--brand);
+}
+.navbar-travel .navbar-brand,
+.navbar-travel .nav-link {
+  color: #fff;
+}
+.navbar-travel .nav-link:hover,
+.navbar-travel .nav-link:focus {
+  color: #cdece7;
+}
+.navbar-travel .nav-link.active {
+  color: #fff;
+  font-weight: 600;
+  border-bottom: 2px solid #fff;
+}
+.navbar-travel .navbar-toggler {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ---------- Hero on the home page ---------- */
+.hero {
+  background: linear-gradient(135deg, var(--brand) 0%, #0b3d4a 100%);
+  color: #fff;
+  border-radius: 1rem;
+  padding: 2.5rem 1.5rem;
+}
+.hero h1 {
+  font-weight: 700;
+}
+
+/* ---------- Package / trip cards ---------- */
+.package-card {
+  border: 0;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  height: 100%;
+}
+.package-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 0.75rem 1.5rem rgba(15, 118, 110, 0.15);
+}
+.package-card .card-img-top {
+  height: 165px;
+  object-fit: cover;
+  background: var(--brand-soft);
+}
+.price-tag {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+/* ---------- Small bits of polish ---------- */
+.stat-card {
+  border: 0;
+  border-left: 4px solid var(--brand);
+  border-radius: 0.75rem;
+  background: #fff;
+}
+.stat-card .stat-number {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brand-dark);
+}
+.stat-card .stat-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.field-error {
+  color: #c92a2a;
+  font-size: 0.82rem;
+  min-height: 1rem;
+  margin-top: 0.2rem;
+}
+.is-invalid-soft {
+  border-color: #e03131 !important;
+  background-color: #fff5f5;
+}
+
+.btn-brand {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.btn-brand:hover,
+.btn-brand:focus {
+  background: var(--brand-dark);
+  border-color: var(--brand-dark);
+  color: #fff;
+}
+.text-brand { color: var(--brand) !important; }
+.bg-brand-soft { background: var(--brand-soft) !important; }
+
+.empty-state {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.table-wrap {
+  background: #fff;
+  border-radius: 0.9rem;
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.status-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.35em 0.7em;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.status-Pending { background: #fff3bf; color: #8a6100; }
+.status-Confirmed { background: #d3f9d8; color: #1f7a2e; }
+.status-Cancelled { background: #ffe3e3; color: #b02020; }
+.status-inactive { background: #e9ecef; color: #495057; }
+
+.thumb-sm {
+  width: 70px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 0.4rem;
+  background: var(--brand-soft);
+}
+
+/* Loading + success messages */
+#toastBox {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1080;
+  max-width: 340px;
+}
+
+@media (max-width: 576px) {
+  .hero {
+    padding: 1.75rem 1rem;
+  }
+  .display-6 {
+    font-size: 1.8rem;
+  }
+}

@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TravelEase — My Trips</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="mainNav"></div>
+
+  <main class="container py-4">
+    <h1 class="h3 mb-1">My trips</h1>
+    <p class="text-muted">Every trip you booked, with the option to change or cancel it.</p>
+
+    <!-- Counters -->
+    <div class="row g-3 mb-4" id="statsRow">
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="statTotal">—</div>
+          <div class="stat-label">Total bookings</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="statUpcoming">—</div>
+          <div class="stat-label">Upcoming trips</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="statPending">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="statSpent">—</div>
+          <div class="stat-label">Total value</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search + status filter -->
+    <form class="row g-2 mb-3" id="filterForm" onsubmit="event.preventDefault(); load();">
+      <div class="col-12 col-md-5">
+        <input class="form-control" id="searchInput" type="search" placeholder="Search destination or email" />
+      </div>
+      <div class="col-7 col-md-3">
+        <select class="form-select" id="statusSelect">
+          <option value="">All statuses</option>
+          <option value="Pending">Pending</option>
+          <option value="Confirmed">Confirmed</option>
+          <option value="Cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="col-5 col-md-2">
+        <button class="btn btn-brand w-100" type="submit">Apply</button>
+      </div>
+    </form>
+
+    <div id="notice"></div>
+    <div id="list"></div>
+  </main>
+
+  <!-- ============ EDIT MODAL ============ -->
+  <div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Change trip details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="editForm" novalidate>
+          <div class="modal-body">
+            <p class="small text-muted" id="editTripName"></p>
+            <div class="mb-3">
+              <label class="form-label" for="editDate">Travel date</label>
+              <input class="form-control" id="editDate" name="travel_date" type="date" required />
+              <div class="field-error" data-error="travel_date"></div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label" for="editPassengers">Passengers (1–10)</label>
+              <input class="form-control" id="editPassengers" name="passengers" type="number" min="1" max="10" required />
+              <div class="field-error" data-error="passengers"></div>
+            </div>
+            <div class="mb-1">
+              <label class="form-label" for="editEmail">Contact email</label>
+              <input class="form-control" id="editEmail" name="contact_email" type="email" required />
+              <div class="field-error" data-error="contact_email"></div>
+            </div>
+            <div class="alert bg-brand-soft mt-3 mb-0 d-flex justify-content-between">
+              <span class="fw-semibold">New total</span>
+              <span class="fw-bold text-brand" id="editTotal">—</span>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-brand" id="editSaveBtn">Save changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted py-4 small">
+    TravelEase · HYPREP Fullstack Project 6 · &copy; <span data-year></span>
+  </footer>
+
+  <script src="/vendor/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let bookings = [];
+    let editing = null;
+    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+    const listBox = document.getElementById('list');
+    const notice = document.getElementById('notice');
+
+    (async function init() {
+      const user = await guardPage();          // must be logged in
+      if (!user) return;
+      renderNavbar('my-bookings', user.role);
+      load();
+    })();
+
+    async function loadStats() {
+      const res = await api('GET', '/bookings/stats');
+      if (!res.ok) return;
+      const s = res.data.stats;
+      document.getElementById('statTotal').textContent = s.total_bookings;
+      document.getElementById('statUpcoming').textContent = s.upcoming_trips;
+      document.getElementById('statPending').textContent = s.pending;
+      document.getElementById('statSpent').textContent = money(s.total_value);
+    }
+
+    async function load() {
+      listBox.innerHTML = `<div class="empty-state">Loading your trips…</div>`;
+      const search = document.getElementById('searchInput').value.trim();
+      const status = document.getElementById('statusSelect').value;
+
+      const qs = new URLSearchParams();
+      if (search) qs.set('search', search);
+      if (status) qs.set('status', status);
+
+      const res = await api('GET', '/bookings' + (qs.toString() ? '?' + qs : ''));
+      loadStats();
+
+      if (!res.ok) {
+        notice.innerHTML = `<div class="alert alert-danger">${escapeHtml(res.message)}</div>`;
+        listBox.innerHTML = '';
+        return;
+      }
+      notice.innerHTML = '';
+      bookings = res.data.bookings;
+      render();
+    }
+
+    function isPast(b) {
+      return String(b.travel_date).slice(0, 10) < todayInput();
+    }
+
+    function render() {
+      if (!bookings.length) {
+        listBox.innerHTML = `<div class="empty-state">
+            <h2 class="h5">No trips yet</h2>
+            <p>When you book a package it will show up here.</p>
+            <a class="btn btn-brand btn-sm" href="/packages.html">Browse packages</a>
+          </div>`;
+        return;
+      }
+
+      listBox.innerHTML = bookings.map(b => {
+        const past = isPast(b);
+        const editable = !past && b.status !== 'Cancelled';
+        return `
+        <div class="card shadow-sm mb-3">
+          <div class="card-body">
+            <div class="row g-3 align-items-center">
+              <div class="col-auto">
+                <img class="thumb-sm" style="width:96px;height:64px"
+                     src="${escapeHtml(b.image_url || '/img/placeholder.svg')}"
+                     onerror="this.src='/img/placeholder.svg'" alt="">
+              </div>
+              <div class="col">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                  <h2 class="h6 mb-0">${escapeHtml(b.destination_name)}</h2>
+                  <span class="status-pill status-${b.status}">${b.status}</span>
+                  ${past ? '<span class="status-pill status-inactive">Past trip</span>' : ''}
+                </div>
+                <div class="small text-muted">
+                  ${prettyDate(b.travel_date)} · ${b.passengers} passenger${b.passengers === 1 ? '' : 's'}
+                  · ${b.duration_days} days · ${escapeHtml(b.contact_email)}
+                </div>
+              </div>
+              <div class="col-12 col-md-auto text-md-end">
+                <div class="h6 text-brand mb-2">${money(b.total_price)}</div>
+                <div class="d-flex gap-2 flex-wrap justify-content-md-end">
+                  <button class="btn btn-sm btn-outline-secondary" onclick="openEdit(${b.id})"
+                          ${editable ? '' : 'disabled'}>Change</button>
+                  <button class="btn btn-sm btn-outline-danger" onclick="cancelBooking(${b.id})"
+                          ${editable ? '' : 'disabled'}>Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ---------- Change dates / passengers ----------
+    function openEdit(id) {
+      editing = bookings.find(b => b.id === id);
+      if (!editing) return;
+
+      document.getElementById('editTripName').textContent = editing.destination_name;
+      document.getElementById('editDate').min = todayInput();
+      document.getElementById('editDate').value = String(editing.travel_date).slice(0, 10);
+      document.getElementById('editPassengers').value = editing.passengers;
+      document.getElementById('editEmail').value = editing.contact_email;
+      document.getElementById('editTotal').textContent = money(editing.total_price);
+      clearFieldErrors(document.getElementById('editForm'));
+      editModal.show();
+    }
+
+    // Preview the new total from the price per person that came back with the list
+    function recalcEditTotal() {
+      if (!editing) return;
+      const perPerson = Number(editing.total_price) / Number(editing.passengers);
+      const n = Number(document.getElementById('editPassengers').value) || 0;
+      document.getElementById('editTotal').textContent = money(perPerson * n);
+    }
+    document.getElementById('editPassengers').addEventListener('input', recalcEditTotal);
+
+    document.getElementById('editForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      clearFieldErrors(form);
+      const btn = document.getElementById('editSaveBtn');
+      busy(btn, true, 'Saving…');
+
+      const res = await api('PATCH', '/bookings/' + editing.id, {
+        travel_date: document.getElementById('editDate').value,
+        passengers: Number(document.getElementById('editPassengers').value),
+        contact_email: document.getElementById('editEmail').value.trim(),
+      });
+
+      busy(btn, false);
+
+      if (!res.ok) {
+        showFieldErrors(form, res.errors);
+        toast(res.message, 'danger');
+        return;
+      }
+      editModal.hide();
+      toast('Trip updated — new total ' + money(res.data.booking.total_price));
+      load();
+    });
+
+    // ---------- Cancel ----------
+    async function cancelBooking(id) {
+      const b = bookings.find(x => x.id === id);
+      if (!b) return;
+
+      // The scope asks for a confirmation before anything is removed/changed.
+      const sure = confirm(
+        `Cancel your trip to ${b.destination_name} on ${prettyDate(b.travel_date)}?\n\n` +
+        `This cannot be undone.`
+      );
+      if (!sure) return;
+
+      // PATCH, not DELETE: the booking is kept with status "Cancelled" so the
+      // traveller still has the history. Only the admin can erase a record.
+      const res = await api('PATCH', '/bookings/' + id, { status: 'Cancelled' });
+      if (!res.ok) return toast(res.message, 'danger');
+      toast('Booking cancelled');
+      load();
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      clearTimeout(window.__t);
+      window.__t = setTimeout(load, 350);
+    });
+    document.getElementById('statusSelect').addEventListener('change', load);
+  </script>
+</body>
+</html>

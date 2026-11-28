@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TravelEase — Admin dashboard</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="mainNav"></div>
+
+  <main class="container py-4">
+    <h1 class="h3 mb-1">Admin dashboard</h1>
+    <p class="text-muted">Manage travel packages and keep an eye on every booking.</p>
+
+    <!-- ============ COUNTERS ============ -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="cTotal">—</div>
+          <div class="stat-label">Total bookings</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="cUpcoming">—</div>
+          <div class="stat-label">Upcoming trips</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="cPending">—</div>
+          <div class="stat-label">Pending</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+          <div class="stat-number" id="cValue">—</div>
+          <div class="stat-label">Booking value</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TABS ============ -->
+    <ul class="nav nav-tabs mb-3" id="adminTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabPackages" type="button">
+          Packages
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabBookings" type="button">
+          All bookings
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- ---------------- PACKAGES ---------------- -->
+      <div class="tab-pane fade show active" id="tabPackages">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <input class="form-control" style="max-width:320px" id="pkgSearch"
+                 type="search" placeholder="Search packages" />
+          <button class="btn btn-brand" onclick="openPackageForm()">+ Add package</button>
+        </div>
+        <div id="pkgNotice"></div>
+        <div class="table-wrap shadow-sm">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr class="small text-uppercase text-muted">
+                <th>Image</th><th>Destination</th><th>Price / person</th>
+                <th>Days</th><th>Status</th><th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pkgBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ---------------- BOOKINGS ---------------- -->
+      <div class="tab-pane fade" id="tabBookings">
+        <div class="row g-2 mb-3">
+          <div class="col-12 col-md-4">
+            <input class="form-control" id="bkgSearch" type="search" placeholder="Search destination or email" />
+          </div>
+          <div class="col-7 col-md-3">
+            <select class="form-select" id="bkgStatus">
+              <option value="">All statuses</option>
+              <option>Pending</option>
+              <option>Confirmed</option>
+              <option>Cancelled</option>
+            </select>
+          </div>
+          <div class="col-5 col-md-2">
+            <button class="btn btn-outline-secondary w-100" onclick="loadBookings()">Refresh</button>
+          </div>
+        </div>
+        <div id="bkgNotice"></div>
+        <div class="table-wrap shadow-sm">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr class="small text-uppercase text-muted">
+                <th>#</th><th>Traveller</th><th>Destination</th><th>Travel date</th>
+                <th>Pax</th><th>Total</th><th>Status</th><th class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="bkgBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ PACKAGE FORM MODAL ============ -->
+  <div class="modal fade" id="packageModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="packageModalTitle">Add package</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="packageForm" novalidate>
+          <div class="modal-body">
+            <div id="pkgFormNotice"></div>
+
+            <div class="mb-3">
+              <label class="form-label" for="pkDestination">Destination</label>
+              <input class="form-control" id="pkDestination" name="destination" placeholder="e.g. Zanzibar, Tanzania" required />
+              <div class="field-error" data-error="destination"></div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label" for="pkDescription">Description <span class="text-muted fw-normal">(optional)</span></label>
+              <textarea class="form-control" id="pkDescription" name="description" rows="3"
+                        placeholder="What is included in this trip?"></textarea>
+              <div class="field-error" data-error="description"></div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-sm-6">
+                <label class="form-label" for="pkPrice">Price per person (₦)</label>
+                <input class="form-control" id="pkPrice" name="price_per_person" type="number" min="1" step="0.01" required />
+                <div class="field-error" data-error="price_per_person"></div>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label" for="pkDuration">Duration (days)</label>
+                <input class="form-control" id="pkDuration" name="duration_days" type="number" min="1" max="60" step="1" required />
+                <div class="field-error" data-error="duration_days"></div>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label class="form-label" for="pkImage">Package image <span class="text-muted fw-normal">(JPG or PNG, max 2MB)</span></label>
+              <input class="form-control" id="pkImage" name="image" type="file" accept="image/jpeg,image/png" />
+              <div class="field-error" data-error="image"></div>
+              <div class="form-text" id="imageHint">Leave empty to keep the current image.</div>
+              <img id="imagePreview" class="mt-2 rounded d-none" style="max-height:110px" alt="Preview" />
+            </div>
+
+            <div class="form-check form-switch mt-3">
+              <input class="form-check-input" type="checkbox" id="pkActive" checked />
+              <label class="form-check-label" for="pkActive">Active (visible to travellers)</label>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-brand" id="packageSaveBtn">Save package</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted py-4 small">
+    TravelEase · HYPREP Fullstack Project 6 · &copy; <span data-year></span>
+  </footer>
+
+  <script src="/vendor/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    let packages = [];
+    let bookings = [];
+    let editingPackageId = null;   // null = we are adding a new package
+
+    const packageModal = new bootstrap.Modal(document.getElementById('packageModal'));
+    const packageForm = document.getElementById('packageForm');
+
+    (async function init() {
+      const user = await guardPage('admin');   // admin only - everybody else is stopped here
+      if (!user) return;
+      renderNavbar('admin', user.role);
+      await Promise.all([loadPackages(), loadBookings(), loadStats()]);
+    })();
+
+    /* ================= COUNTERS ================= */
+    async function loadStats() {
+      const res = await api('GET', '/bookings/stats');
+      if (!res.ok) return;
+      const s = res.data.stats;
+      document.getElementById('cTotal').textContent = s.total_bookings;
+      document.getElementById('cUpcoming').textContent = s.upcoming_trips;
+      document.getElementById('cPending').textContent = s.pending;
+      document.getElementById('cValue').textContent = money(s.total_value);
+    }
+
+    /* ================= PACKAGES ================= */
+    async function loadPackages() {
+      const q = document.getElementById('pkgSearch').value.trim();
+      const res = await api('GET', '/packages?include_inactive=1' + (q ? '&search=' + encodeURIComponent(q) : ''));
+      const body = document.getElementById('pkgBody');
+      const notice = document.getElementById('pkgNotice');
+
+      if (!res.ok) {
+        notice.innerHTML = `<div class="alert alert-danger">${escapeHtml(res.message)}</div>`;
+        body.innerHTML = '';
+        return;
+      }
+      notice.innerHTML = '';
+      packages = res.data.packages;
+
+      if (!packages.length) {
+        body.innerHTML = `<tr><td colspan="6" class="empty-state">No packages yet. Click “Add package”.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = packages.map(p => `
+        <tr>
+          <td><img class="thumb-sm" src="${escapeHtml(p.image_url || '/img/placeholder.svg')}"
+                   onerror="this.src='/img/placeholder.svg'" alt=""></td>
+          <td>
+            <div class="fw-semibold">${escapeHtml(p.destination)}</div>
+            <div class="small text-muted">${escapeHtml((p.description || '').slice(0, 60))}${(p.description || '').length > 60 ? '…' : ''}</div>
+          </td>
+          <td class="text-nowrap">${money(p.price_per_person)}</td>
+          <td>${p.duration_days}</td>
+          <td>${p.is_active
+                ? '<span class="status-pill status-Confirmed">Active</span>'
+                : '<span class="status-pill status-inactive">Inactive</span>'}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-secondary" onclick="openPackageForm(${p.id})">Edit</button>
+            <button class="btn btn-sm btn-outline-primary" onclick="togglePackage(${p.id}, ${!p.is_active})">
+              ${p.is_active ? 'Deactivate' : 'Activate'}
+            </button>
+            <button class="btn btn-sm btn-outline-danger" onclick="deletePackage(${p.id})">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function openPackageForm(id) {
+      editingPackageId = id || null;
+      clearFieldErrors(packageForm);
+      document.getElementById('pkgFormNotice').innerHTML = '';
+      document.getElementById('imagePreview').classList.add('d-none');
+      packageForm.reset();
+      document.getElementById('pkActive').checked = true;
+
+      if (id) {
+        const p = packages.find(x => x.id === id);
+        if (!p) return;
+        document.getElementById('packageModalTitle').textContent = 'Edit package';
+        document.getElementById('pkDestination').value = p.destination;
+        document.getElementById('pkDescription').value = p.description || '';
+        document.getElementById('pkPrice').value = p.price_per_person;
+        document.getElementById('pkDuration').value = p.duration_days;
+        document.getElementById('pkActive').checked = p.is_active;
+        document.getElementById('imageHint').textContent = 'Leave empty to keep the current image.';
+        if (p.image_url) {
+          const preview = document.getElementById('imagePreview');
+          preview.src = p.image_url;
+          preview.classList.remove('d-none');
+        }
+      } else {
+        document.getElementById('packageModalTitle').textContent = 'Add package';
+        document.getElementById('imageHint').textContent = 'Optional, but a photo makes the card look much better.';
+      }
+      packageModal.show();
+    }
+
+    // Show the chosen photo immediately
+    document.getElementById('pkImage').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const preview = document.getElementById('imagePreview');
+      if (!file) return preview.classList.add('d-none');
+
+      if (!['image/jpeg', 'image/png'].includes(file.type)) {
+        showFieldErrors(packageForm, { image: 'Only JPG or PNG images are allowed' });
+        e.target.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        showFieldErrors(packageForm, { image: 'Image must be 2MB or smaller' });
+        e.target.value = '';
+        return;
+      }
+      clearFieldErrors(packageForm);
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove('d-none');
+    });
+
+    packageForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearFieldErrors(packageForm);
+      document.getElementById('pkgFormNotice').innerHTML = '';
+
+      const destination = document.getElementById('pkDestination').value.trim();
+      const description = document.getElementById('pkDescription').value.trim();
+      const price = document.getElementById('pkPrice').value;
+      const duration = document.getElementById('pkDuration').value;
+      const errors = {};
+
+      // Same rules as the server - shown instantly here, checked again there.
+      if (destination.length < 3) errors.destination = 'Destination must be at least 3 characters';
+      if (!price || Number(price) <= 0) errors.price_per_person = 'Price must be greater than 0';
+      if (!duration || !Number.isInteger(Number(duration)) || Number(duration) < 1 || Number(duration) > 60)
+        errors.duration_days = 'Duration must be a whole number from 1 to 60';
+
+      if (Object.keys(errors).length) return showFieldErrors(packageForm, errors);
+
+      // FormData lets us send text + the file in one request
+      const fd = new FormData();
+      fd.append('destination', destination);
+      fd.append('description', description);
+      fd.append('price_per_person', price);
+      fd.append('duration_days', duration);
+      fd.append('is_active', document.getElementById('pkActive').checked ? 'true' : 'false');
+      const file = document.getElementById('pkImage').files[0];
+      if (file) fd.append('image', file);
+
+      const btn = document.getElementById('packageSaveBtn');
+      busy(btn, true, 'Saving…');
+      const res = editingPackageId
+        ? await api('PATCH', '/packages/' + editingPackageId, fd)
+        : await api('POST', '/packages', fd);
+      busy(btn, false);
+
+      if (!res.ok) {
+        showFieldErrors(packageForm, res.errors);
+        document.getElementById('pkgFormNotice').innerHTML =
+          `<div class="alert alert-danger py-2">${escapeHtml(res.message)}</div>`;
+        return;
+      }
+
+      packageModal.hide();
+      toast(res.message);
+      loadPackages();
+    });
+
+    async function togglePackage(id, makeActive) {
+      const res = await api('PATCH', '/packages/' + id, { is_active: makeActive });
+      if (!res.ok) return toast(res.message, 'danger');
+      toast(makeActive ? 'Package is now active' : 'Package hidden from travellers');
+      loadPackages();
+    }
+
+    async function deletePackage(id) {
+      const p = packages.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Delete the package "${p.destination}"?\n\nThe image file is removed too. This cannot be undone.`)) return;
+
+      const res = await api('DELETE', '/packages/' + id);
+      if (!res.ok) {
+        document.getElementById('pkgNotice').innerHTML =
+          `<div class="alert alert-warning">${escapeHtml(res.message)}</div>`;
+        return toast(res.message, 'danger');
+      }
+      toast('Package deleted');
+      loadPackages();
+    }
+
+    /* ================= BOOKINGS ================= */
+    async function loadBookings() {
+      const search = document.getElementById('bkgSearch').value.trim();
+      const status = document.getElementById('bkgStatus').value;
+      const qs = new URLSearchParams();
+      if (search) qs.set('search', search);
+      if (status) qs.set('status', status);
+
+      const res = await api('GET', '/bookings' + (qs.toString() ? '?' + qs : ''));
+      const body = document.getElementById('bkgBody');
+      const notice = document.getElementById('bkgNotice');
+
+      if (!res.ok) {
+        notice.innerHTML = `<div class="alert alert-danger">${escapeHtml(res.message)}</div>`;
+        body.innerHTML = '';
+        return;
+      }
+      notice.innerHTML = '';
+      bookings = res.data.bookings;
+
+      if (!bookings.length) {
+        body.innerHTML = `<tr><td colspan="8" class="empty-state">No bookings match this search.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = bookings.map(b => `
+        <tr>
+          <td class="text-muted small">#${b.id}</td>
+          <td>
+            <div class="fw-semibold">${escapeHtml(b.traveller_name)}</div>
+            <div class="small text-muted">${escapeHtml(b.contact_email)}</div>
+          </td>
+          <td>${escapeHtml(b.destination_name)}</td>
+          <td class="text-nowrap">${prettyDate(b.travel_date)}</td>
+          <td>${b.passengers}</td>
+          <td class="text-nowrap">${money(b.total_price)}</td>
+          <td><span class="status-pill status-${b.status}">${b.status}</span></td>
+          <td class="text-end text-nowrap">
+            <select class="form-select form-select-sm d-inline-block" style="width:auto"
+                    onchange="changeStatus(${b.id}, this.value)">
+              ${['Pending', 'Confirmed', 'Cancelled'].map(s =>
+                `<option ${s === b.status ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <button class="btn btn-sm btn-outline-danger" onclick="deleteBooking(${b.id})">Delete</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function changeStatus(id, status) {
+      const res = await api('PATCH', '/bookings/' + id, { status });
+      if (!res.ok) return toast(res.message, 'danger');
+      toast('Booking marked ' + status);
+      loadBookings();
+      loadStats();
+    }
+
+    async function deleteBooking(id) {
+      const b = bookings.find(x => x.id === id);
+      if (!b) return;
+      if (!confirm(`Delete booking #${b.id} for ${b.traveller_name}?\n\nThis removes the record for good.`)) return;
+      const res = await api('DELETE', '/bookings/' + id);
+      if (!res.ok) return toast(res.message, 'danger');
+      toast('Booking deleted');
+      loadBookings();
+      loadStats();
+    }
+
+    /* ================= small wiring ================= */
+    let t1;
+    document.getElementById('pkgSearch').addEventListener('input', () => {
+      clearTimeout(t1);
+      t1 = setTimeout(loadPackages, 350);
+    });
+    let t2;
+    document.getElementById('bkgSearch').addEventListener('input', () => {
+      clearTimeout(t2);
+      t2 = setTimeout(loadBookings, 350);
+    });
+    document.getElementById('bkgStatus').addEventListener('change', loadBookings);
+  </script>
+</body>
+</html>

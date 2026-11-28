@@ -1,0 +1,25 @@
+# render.yaml - optional "infrastructure as code" file.
+# Render can read this to create the web service and the database in one go.
+# If you prefer clicking through the dashboard, just follow README section 6.
+databases:
+  - name: travelease-db
+    databaseName: travelease
+    plan: free
+
+services:
+  - type: web
+    name: travelease
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: travelease-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: 20.20.2

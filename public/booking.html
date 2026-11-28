@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TravelEase — Booking</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="mainNav"></div>
+
+  <main class="container py-4">
+    <a href="/packages.html" class="small d-inline-block mb-3">← Back to packages</a>
+
+    <div id="pageNotice"></div>
+
+    <div class="row g-4" id="bookingArea" hidden>
+      <!-- ============ LEFT: the package ============ -->
+      <div class="col-lg-5">
+        <div class="card package-card shadow-sm">
+          <img id="pkgImage" class="card-img-top" style="height:220px" alt="" onerror="this.src='/img/placeholder.svg'">
+          <div class="card-body">
+            <h1 class="h5 mb-1" id="pkgDestination">—</h1>
+            <p class="text-muted small" id="pkgDescription"></p>
+            <ul class="list-unstyled small mb-0">
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <span class="text-muted">Price per person</span>
+                <strong id="pkgPrice">—</strong>
+              </li>
+              <li class="d-flex justify-content-between border-bottom py-1">
+                <span class="text-muted">Duration</span>
+                <strong id="pkgDuration">—</strong>
+              </li>
+              <li class="d-flex justify-content-between py-1">
+                <span class="text-muted">Status</span>
+                <strong id="pkgStatus">—</strong>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ RIGHT: the booking form ============ -->
+      <div class="col-lg-7">
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">Booking details</h2>
+
+            <form id="bookingForm" novalidate>
+              <!-- Destination: filled in automatically, not editable -->
+              <div class="mb-3">
+                <label class="form-label" for="destination">Destination</label>
+                <input id="destination" class="form-control bg-light" value="" readonly />
+                <div class="form-text">Filled in automatically from the package you picked.</div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="travel_date">Travel date</label>
+                  <input id="travel_date" name="travel_date" type="date" class="form-control" required />
+                  <div class="field-error" data-error="travel_date"></div>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="passengers">Passengers (1–10)</label>
+                  <input id="passengers" name="passengers" type="number" class="form-control"
+                         min="1" max="10" step="1" value="1" required />
+                  <div class="field-error" data-error="passengers"></div>
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <label class="form-label" for="contact_email">Contact email</label>
+                <input id="contact_email" name="contact_email" type="email" class="form-control"
+                       placeholder="you@example.com" required />
+                <div class="field-error" data-error="contact_email"></div>
+              </div>
+
+              <!-- Live total: the browser shows a preview, the server calculates the real one -->
+              <div class="alert bg-brand-soft mt-3 mb-3 d-flex justify-content-between align-items-center">
+                <span class="fw-semibold">Total price</span>
+                <span class="h5 mb-0 text-brand" id="liveTotal">₦0</span>
+              </div>
+              <p class="small text-muted mb-3" id="totalHint"></p>
+
+              <button class="btn btn-brand w-100 py-2" type="submit" id="submitBtn">Confirm booking</button>
+              <div id="loginHint" class="small text-muted text-center mt-2"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center text-muted py-4 small">
+    TravelEase · HYPREP Fullstack Project 6 · &copy; <span data-year></span>
+  </footer>
+
+  <script src="/vendor/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    renderNavbar('packages');
+
+    const params = new URLSearchParams(location.search);
+    const packageId = params.get('package');
+    const notice = document.getElementById('pageNotice');
+    const form = document.getElementById('bookingForm');
+    let pkg = null;
+
+    // Show the login prompt early so the traveller is not surprised at the end
+    if (!getToken()) {
+      document.getElementById('loginHint').innerHTML =
+        `You need an account to book. <a href="/login.html?next=${encodeURIComponent('/booking.html?package=' + packageId)}">Log in</a>
+         or <a href="/signup.html">sign up</a>.`;
+    } else {
+      document.getElementById('loginHint').textContent = 'Your trip will appear on your My Trips page.';
+    }
+
+    // ---------- Load the package ----------
+    (async function loadPackage() {
+      if (!packageId) {
+        notice.innerHTML = `<div class="alert alert-warning">No package was chosen. <a href="/packages.html">Pick one first</a>.</div>`;
+        return;
+      }
+      const res = await api('GET', '/packages/' + packageId);
+      if (!res.ok) {
+        notice.innerHTML = `<div class="alert alert-danger">${escapeHtml(res.message)} <a href="/packages.html">Back to packages</a></div>`;
+        return;
+      }
+      pkg = res.data.package;
+
+      document.getElementById('pkgImage').src = pkg.image_url || '/img/placeholder.svg';
+      document.getElementById('pkgImage').alt = pkg.destination;
+      document.getElementById('pkgDestination').textContent = pkg.destination;
+      document.getElementById('pkgDescription').textContent = pkg.description || '';
+      document.getElementById('pkgPrice').textContent = money(pkg.price_per_person);
+      document.getElementById('pkgDuration').textContent = pkg.duration_days + ' days';
+      document.getElementById('pkgStatus').innerHTML = pkg.is_active
+        ? '<span class="status-pill status-Confirmed">Available</span>'
+        : '<span class="status-pill status-inactive">Not available</span>';
+      document.getElementById('destination').value = pkg.destination;
+
+      // travel date cannot be in the past
+      const dateInput = document.getElementById('travel_date');
+      dateInput.min = todayInput();
+      dateInput.value = todayInput();
+
+      const user = getStoredUser();
+      if (user && user.role === 'admin') {
+        document.getElementById('loginHint').textContent =
+          'You are logged in as the admin. Bookings made here belong to you.';
+      }
+
+      document.getElementById('bookingArea').hidden = false;
+      if (!pkg.is_active) {
+        document.getElementById('submitBtn').disabled = true;
+        notice.innerHTML = `<div class="alert alert-warning">This package is not available for booking right now.</div>`;
+      }
+      updateTotal();
+    })();
+
+    // ---------- Live total (a preview only) ----------
+    function updateTotal() {
+      if (!pkg) return;
+      const n = Number(document.getElementById('passengers').value) || 0;
+      const total = Number(pkg.price_per_person) * n;
+      document.getElementById('liveTotal').textContent = money(total);
+      document.getElementById('totalHint').textContent =
+        `${money(pkg.price_per_person)} × ${n} passenger${n === 1 ? '' : 's'} — the server confirms the final total.`;
+    }
+
+    document.getElementById('passengers').addEventListener('input', () => {
+      const el = document.getElementById('passengers');
+      // Keep it a whole number between 1 and 10 while typing
+      if (el.value !== '' && !/^\d+$/.test(el.value)) el.value = el.value.replace(/[^\d]/g, '');
+      if (Number(el.value) > 10) el.value = 10;
+      updateTotal();
+    });
+
+    // ---------- Submit ----------
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearFieldErrors(form);
+      notice.innerHTML = '';
+
+      if (!getToken()) {
+        location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+        return;
+      }
+
+      // Quick check in the browser so the person gets an instant message.
+      // The server checks all of this again.
+      const passengers = document.getElementById('passengers').value;
+      const travel_date = document.getElementById('travel_date').value;
+      const contact_email = document.getElementById('contact_email').value.trim();
+      const errors = {};
+
+      if (!travel_date) errors.travel_date = 'Choose a travel date';
+      else if (travel_date < todayInput()) errors.travel_date = 'Travel date cannot be in the past';
+
+      if (!passengers || !Number.isInteger(Number(passengers)) || Number(passengers) < 1 || Number(passengers) > 10)
+        errors.passengers = 'Passengers must be a whole number between 1 and 10';
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact_email))
+        errors.contact_email = 'Enter a valid email address';
+
+      if (Object.keys(errors).length) {
+        showFieldErrors(form, errors);
+        return;
+      }
+
+      const btn = document.getElementById('submitBtn');
+      busy(btn, true, 'Booking…');
+
+      const res = await api('POST', '/bookings', {
+        package_id: Number(packageId),
+        travel_date,
+        passengers: Number(passengers),
+        contact_email,
+      });
+
+      busy(btn, false);
+
+      if (!res.ok) {
+        showFieldErrors(form, res.errors);
+        notice.innerHTML = `<div class="alert alert-danger">${escapeHtml(res.message)}</div>`;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      toast(res.message + ' — total ' + money(res.data.booking.total_price), 'success');
+      form.reset();
+      setTimeout(() => (location.href = '/my-bookings.html'), 900);
+    });
+  </script>
+</body>
+</html>
