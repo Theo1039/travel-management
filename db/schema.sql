@@ -4,15 +4,9 @@
 --  Run this once against your database (npm run db:setup does it for you)
 -- ============================================================
 
--- Drop in reverse order of dependency so we can re-run safely
-DROP TABLE IF EXISTS bookings;
-DROP TABLE IF EXISTS packages;
-DROP TABLE IF EXISTS users;
-
--- ------------------------------------------------------------
 -- users  (this replaces Supabase Auth: we store the login here)
 -- ------------------------------------------------------------
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id            SERIAL PRIMARY KEY,
   full_name     VARCHAR(80)  NOT NULL,
   email         VARCHAR(120) NOT NULL UNIQUE,
@@ -25,7 +19,7 @@ CREATE TABLE users (
 -- ------------------------------------------------------------
 -- packages  (second table - simple CRUD, admin only)
 -- ------------------------------------------------------------
-CREATE TABLE packages (
+CREATE TABLE IF NOT EXISTS packages (
   id              SERIAL PRIMARY KEY,
   destination     VARCHAR(100)   NOT NULL,
   description     TEXT           NOT NULL DEFAULT '',
@@ -41,7 +35,7 @@ CREATE TABLE packages (
 -- ------------------------------------------------------------
 -- bookings  (main table - full CRUD)
 -- ------------------------------------------------------------
-CREATE TABLE bookings (
+CREATE TABLE IF NOT EXISTS bookings (
   id               SERIAL PRIMARY KEY,
   user_id          INTEGER        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   package_id       INTEGER        NOT NULL REFERENCES packages(id) ON DELETE RESTRICT,
@@ -58,6 +52,6 @@ CREATE TABLE bookings (
 );
 
 -- Helpful indexes for the search / filter screens
-CREATE INDEX bookings_user_idx    ON bookings (user_id);
-CREATE INDEX bookings_status_idx  ON bookings (status);
-CREATE INDEX packages_active_idx  ON packages (is_active);
+CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings (user_id);
+CREATE INDEX IF NOT EXISTS bookings_status_idx ON bookings (status);
+CREATE INDEX IF NOT EXISTS packages_active_idx ON packages (is_active);
