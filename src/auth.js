@@ -28,7 +28,7 @@ router.post('/signup', async (req, res) => {
   if (v.checkPassword(password)) errors.password = v.checkPassword(password);
 
   // The first rule of the scope: a person is either a traveller or the admin.
-  const wantedRole = role || 'user';
+  const wantedRole = 'user';
   if (!['user', 'admin'].includes(wantedRole)) {
     errors.role = 'Role must be traveller or admin';
   }

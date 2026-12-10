@@ -5,7 +5,7 @@ require('dotenv').config();
 
 const path = require('path');
 const express = require('express');
-
+0
 const { router: authRouter } = require('./auth');
 const packagesRouter = require('./routes/packages');
 const bookingsRouter = require('./routes/bookings');
